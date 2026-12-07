@@ -1,0 +1,136 @@
+[
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/Esseh12/leewo-jones/refs/heads/main/vite.config.js",
+    "score": 15,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Unusually long URL"
+    ],
+    "timestamp": "2026-12-06 18:54:37"
+  },
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/Farazkhanbwn/Farazkhanbwn/refs/heads/main/public/fonts/fa-solid-600.ttf",
+    "score": 15,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Unusually long URL"
+    ],
+    "timestamp": "2026-12-06 18:44:53"
+  },
+  {
+    "input_type": "url",
+    "url": "https://secure-example-support.invalid/reset-password",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Contains urgent/credential phishing keywords"
+    ],
+    "timestamp": "2026-12-06 18:30:54"
+  },
+  {
+    "input_type": "email",
+    "url": "Dear Vadaan,\n\nkindly be advised that this is the last chance to register your em...",
+    "score": 30,
+    "verdict": "Medium Risk",
+    "reasons": [
+      "Contains suspicious keywords: account, password, update"
+    ],
+    "timestamp": "2026-12-06 17:48:15"
+  },
+  {
+    "url": "http://192.168.1.1/login-verify-account.xyz",
+    "score": 75,
+    "verdict": "High Risk",
+    "reasons": [
+      "No HTTPS encryption",
+      "Uses raw IP address instead of domain",
+      "Contains urgent/credential phishing keywords"
+    ],
+    "timestamp": "2026-12-06 17:30:51"
+  },
+  {
+    "url": "http://xn--...",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 17:27:27"
+  },
+  {
+    "url": "http://urgent-bank-login.tk",
+    "score": 60,
+    "verdict": "High Risk",
+    "reasons": [
+      "No HTTPS encryption",
+      "High-risk top-level domain",
+      "Contains urgent/credential phishing keywords"
+    ],
+    "timestamp": "2026-12-06 17:06:15"
+  },
+  {
+    "url": "http://Facebook.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:40:45"
+  },
+  {
+    "url": "http://facebook.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:40:29"
+  },
+  {
+    "url": "http://tfpdl.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:39:59"
+  },
+  {
+    "url": "http://tfpdl.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:39:57"
+  },
+  {
+    "url": "http://Amazon.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:39:39"
+  },
+  {
+    "url": "http://Amazon.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:39:35"
+  },
+  {
+    "url": "http://dbs.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-06 16:39:14"
+  }
+]

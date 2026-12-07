@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Phishing Guard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 16px; }
+    input[type="text"] { width: 75%; padding: 10px; }
+    textarea { width: 95%; padding: 10px; font-family: Arial, sans-serif; }
+    select, button { padding: 10px 14px; cursor: pointer; }
+    .card { border: 1px solid #ccc; padding: 16px; margin-top: 20px; border-radius: 6px; }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <h2>Phishing Guard: URL &amp; Email Detector</h2>
+
+  <label for="modeSelect">Scan Type:</label>
+  <select id="modeSelect" onchange="toggleInput()">
+    <option value="url">Scan URL</option>
+    <option value="email">Scan Email Body</option>
+  </select>
+  <br><br>
+
+  <input id="urlInput" type="text" placeholder="Enter URL (e.g., http://secure-login-update.xyz)" />
+  <textarea id="emailInput" rows="5" placeholder="Paste suspicious email body here..." hidden></textarea>
+  <br><br>
+
+  <button onclick="scanInput()">Scan</button>
+  <div id="result" class="card" hidden></div>
+
+  <h3>Recent Scans</h3>
+  <ul id="historyList"></ul>
+
+  <script>
+    function toggleInput() {
+      const isEmail = document.getElementById("modeSelect").value === "email";
+      document.getElementById("urlInput").hidden = isEmail;
+      document.getElementById("emailInput").hidden = !isEmail;
+    }
+
+    async function loadHistory() {
+      const list = document.getElementById("historyList");
+      const res = await fetch("/api/history");
+      if (!res.ok) return;
+      const items = await res.json();
+      list.textContent = "";
+      for (const item of items) {
+        const li = document.createElement("li");
+        const tag = item.input_type === "email" ? "[EMAIL]" : "[URL]";
+        li.textContent = `[${item.timestamp}] ${tag} ${item.url} — ${item.verdict} (${item.score}/100)`;
+        list.appendChild(li);
+      }
+    }
+
+    async function scanInput() {
+      const mode = document.getElementById("modeSelect").value;
+      const content = mode === "email"
+        ? document.getElementById("emailInput").value
+        : document.getElementById("urlInput").value;
+      const box = document.getElementById("result");
+
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, content })
+      });
+      const data = await res.json();
+      box.hidden = false;
+      box.textContent = res.ok
+        ? `Verdict: ${data.verdict} (${data.score}/100) | Reasons: ${data.reasons.join(", ")}`
+        : `Error: ${data.error}`;
+
+      if (res.ok) {
+        await loadHistory();
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", loadHistory);
+  </script>
+</body>
+</html>
