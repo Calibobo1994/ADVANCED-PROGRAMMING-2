@@ -1,83 +1,200 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Phishing Guard</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing Guard: URL &amp; Email Detector</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 16px; }
-    input[type="text"] { width: 75%; padding: 10px; }
-    textarea { width: 95%; padding: 10px; font-family: Arial, sans-serif; }
-    select, button { padding: 10px 14px; cursor: pointer; }
-    .card { border: 1px solid #ccc; padding: 16px; margin-top: 20px; border-radius: 6px; }
-    ul { padding-left: 20px; }
-    li { margin-bottom: 6px; }
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 760px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+      line-height: 1.5;
+      color: #1f2937;
+    }
+    .field {
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 0.35rem;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.6rem;
+      font-size: 1rem;
+    }
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+    button {
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    #scan-result {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      background: #f9fafb;
+    }
+    #scan-result:empty {
+      display: none;
+    }
+    #recent-scans {
+      padding-left: 1.25rem;
+    }
+    #recent-scans li {
+      margin-bottom: 0.5rem;
+    }
   </style>
 </head>
 <body>
-  <h2>Phishing Guard: URL &amp; Email Detector</h2>
+  <h1>Phishing Guard: URL &amp; Email Detector</h1>
 
-  <label for="modeSelect">Scan Type:</label>
-  <select id="modeSelect" onchange="toggleInput()">
-    <option value="url">Scan URL</option>
-    <option value="email">Scan Email Body</option>
-  </select>
-  <br><br>
+  <form id="scan-form">
+    <div class="field">
+      <label for="scan-type">Scan Type:</label>
+      <select id="scan-type" name="scan_type">
+        <option value="url">Scan URL</option>
+        <option value="email">Scan Email</option>
+      </select>
+    </div>
 
-  <input id="urlInput" type="text" placeholder="Enter URL (e.g., http://secure-login-update.xyz)" />
-  <textarea id="emailInput" rows="5" placeholder="Paste suspicious email body here..." hidden></textarea>
-  <br><br>
+    <div class="field" id="url-input-group">
+      <label for="url-input">Target URL:</label>
+      <input
+        type="text"
+        id="url-input"
+        name="url_content"
+        placeholder="https://example.com/login"
+      />
+    </div>
 
-  <button onclick="scanInput()">Scan</button>
-  <div id="result" class="card" hidden></div>
+    <div class="field" id="email-input-group" style="display: none;">
+      <label for="email-input">Email Content:</label>
+      <textarea
+        id="email-input"
+        name="email_content"
+        placeholder="Paste suspicious email text here..."
+      ></textarea>
+    </div>
 
-  <h3>Recent Scans</h3>
-  <ul id="historyList"></ul>
+    <button type="submit">Scan</button>
+  </form>
+
+  <div id="scan-result" role="status" aria-live="polite"></div>
+
+  <h2>Recent Scans</h2>
+  <ul id="recent-scans"></ul>
 
   <script>
-    function toggleInput() {
-      const isEmail = document.getElementById("modeSelect").value === "email";
-      document.getElementById("urlInput").hidden = isEmail;
-      document.getElementById("emailInput").hidden = !isEmail;
+    const scanTypeSelect = document.getElementById("scan-type");
+    const urlGroup = document.getElementById("url-input-group");
+    const emailGroup = document.getElementById("email-input-group");
+    const urlInput = document.getElementById("url-input");
+    const emailInput = document.getElementById("email-input");
+    const scanForm = document.getElementById("scan-form");
+    const resultBox = document.getElementById("scan-result");
+    const historyList = document.getElementById("recent-scans");
+
+    function updateInputVisibility() {
+      const isEmail = scanTypeSelect.value === "email";
+      emailGroup.style.display = isEmail ? "block" : "none";
+      urlGroup.style.display = isEmail ? "none" : "block";
+    }
+
+    function renderError(message) {
+      resultBox.replaceChildren();
+      const errP = document.createElement("p");
+      errP.textContent = `Error: ${message}`;
+      resultBox.append(errP);
+    }
+
+    function renderResult(data) {
+      resultBox.replaceChildren();
+
+      const summary = document.createElement("p");
+      const reasonsText = Array.isArray(data.reasons) && data.reasons.length
+        ? data.reasons.join("; ")
+        : "None";
+      summary.textContent = `Verdict: ${data.verdict} (${data.score}/100) | Reasons: ${reasonsText}`;
+
+      const target = document.createElement("small");
+      target.textContent = `Target: ${data.url || ""}`;
+
+      resultBox.append(summary, target);
+    }
+
+    function renderHistory(entries) {
+      historyList.replaceChildren();
+
+      if (!Array.isArray(entries) || entries.length === 0) {
+        const emptyLi = document.createElement("li");
+        emptyLi.textContent = "No recent scans yet.";
+        historyList.append(emptyLi);
+        return;
+      }
+
+      for (const item of entries) {
+        const li = document.createElement("li");
+        const kind = String(item.input_type || "scan").toUpperCase();
+        const ts = item.timestamp || "";
+        const target = item.url || "";
+        const verdict = item.verdict || "";
+        const score = item.score ?? 0;
+
+        li.textContent = `[${ts}] [${kind}] ${target} — ${verdict} (${score}/100)`;
+        historyList.append(li);
+      }
     }
 
     async function loadHistory() {
-      const list = document.getElementById("historyList");
-      const res = await fetch("/api/history");
-      if (!res.ok) return;
-      const items = await res.json();
-      list.textContent = "";
-      for (const item of items) {
-        const li = document.createElement("li");
-        const tag = item.input_type === "email" ? "[EMAIL]" : "[URL]";
-        li.textContent = `[${item.timestamp}] ${tag} ${item.url} — ${item.verdict} (${item.score}/100)`;
-        list.appendChild(li);
+      try {
+        const res = await fetch("/api/history");
+        if (!res.ok) return;
+        const data = await res.json();
+        renderHistory(data);
+      } catch {
+        // Ignore transient network errors when loading history
       }
     }
 
-    async function scanInput() {
-      const mode = document.getElementById("modeSelect").value;
-      const content = mode === "email"
-        ? document.getElementById("emailInput").value
-        : document.getElementById("urlInput").value;
-      const box = document.getElementById("result");
+    scanTypeSelect.addEventListener("change", updateInputVisibility);
 
-      const res = await fetch("/api/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, content })
-      });
-      const data = await res.json();
-      box.hidden = false;
-      box.textContent = res.ok
-        ? `Verdict: ${data.verdict} (${data.score}/100) | Reasons: ${data.reasons.join(", ")}`
-        : `Error: ${data.error}`;
+    scanForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
 
-      if (res.ok) {
+      const scanType = scanTypeSelect.value;
+      const content = scanType === "email" ? emailInput.value : urlInput.value;
+
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode: scanType, content }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          renderError(data.error || "Unable to complete scan.");
+          return;
+        }
+
+        renderResult(data);
         await loadHistory();
+      } catch {
+        renderError("Network error while contacting the scanner.");
       }
-    }
+    });
 
-    window.addEventListener("DOMContentLoaded", loadHistory);
+    updateInputVisibility();
+    loadHistory();
   </script>
 </body>
 </html>

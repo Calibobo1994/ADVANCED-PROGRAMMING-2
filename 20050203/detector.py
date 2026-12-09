@@ -1,8 +1,15 @@
+import ipaddress
 import os
+from pathlib import Path
 import re
 import time
 from urllib.parse import urlparse
 import requests
+
+MAX_URL_LENGTH = 500
+MAX_EMAIL_LENGTH = 5000
+MAX_URLS_PER_EMAIL = 5
+ALLOWED_SCHEMES = {"http", "https"}
 
 SUSPICIOUS_WORDS = {
     "login", "verify", "update", "secure", "account",
@@ -17,21 +24,34 @@ URGENT_PHRASES = {
 # Cache structure: { url: (expires_at_timestamp, is_malicious_bool) }
 _URLHAUS_CACHE: dict[str, tuple[float, bool]] = {}
 CACHE_TTL_SECONDS = 600  # 10 minutes
+MAX_CACHE_ENTRIES = 1000
 
 
 def _load_env_key(var_name: str = "URLHAUS_AUTH_KEY") -> str:
-    """Read key from environment, falling back to local .env if present."""
+    """Read key from environment, falling back to local or module-adjacent .env."""
     val = os.getenv(var_name, "").strip()
     if val:
         return val
-    env_path = ".env"
-    if os.path.exists(env_path):
-        with open(env_path, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if line.startswith(f"{var_name}="):
-                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+
+    for candidate in (Path(".env"), Path(__file__).resolve().parent / ".env"):
+        if candidate.exists():
+            with open(candidate, "r", encoding="utf-8-sig") as f:
+                for line in f:
+                    clean = line.lstrip("\ufeff").strip()
+                    if clean.startswith(f"{var_name}="):
+                        return clean.split("=", 1)[1].strip().strip('"').strip("'")
     return ""
+
+
+def _cache_put(url: str, is_malicious: bool, now: float) -> None:
+    if len(_URLHAUS_CACHE) >= MAX_CACHE_ENTRIES:
+        expired_keys = [k for k, (exp, _) in _URLHAUS_CACHE.items() if exp <= now]
+        for k in expired_keys:
+            _URLHAUS_CACHE.pop(k, None)
+        if len(_URLHAUS_CACHE) >= MAX_CACHE_ENTRIES:
+            oldest_key = next(iter(_URLHAUS_CACHE))
+            _URLHAUS_CACHE.pop(oldest_key, None)
+    _URLHAUS_CACHE[url] = (now + CACHE_TTL_SECONDS, is_malicious)
 
 
 def check_urlhaus(url: str) -> bool:
@@ -57,28 +77,53 @@ def check_urlhaus(url: str) -> bool:
         res.raise_for_status()
 
         is_malicious = res.json().get("query_status") == "ok"
-        _URLHAUS_CACHE[url] = (now + CACHE_TTL_SECONDS, is_malicious)
+        _cache_put(url, is_malicious, now)
         return is_malicious
     except requests.RequestException:
         return False
 
 
+def _is_valid_host(host: str) -> bool:
+    if not host or len(host) > 253 or any(ch.isspace() for ch in host):
+        return False
+    try:
+        ipaddress.ip_address(host.strip("[]"))
+        return True
+    except ValueError:
+        pass
+    return "." in host and all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in host.split(".")
+    )
+
+
 def analyze_url(raw_url: str) -> dict:
-    url = (raw_url or "").strip()
+    if not isinstance(raw_url, str):
+        raise ValueError("URL must be a string.")
+    url = raw_url.strip()
     if not url:
         raise ValueError("URL cannot be empty.")
-    if not url.startswith(("http://", "https://")):
+    if len(url) > MAX_URL_LENGTH:
+        raise ValueError(f"URL exceeds maximum length of {MAX_URL_LENGTH} characters.")
+    if any(ch.isspace() for ch in url):
+        raise ValueError("URL cannot contain whitespace.")
+
+    if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", url):
         url = "http://" + url
 
     parsed = urlparse(url)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in ALLOWED_SCHEMES:
+        raise ValueError("Only HTTP and HTTPS URLs are supported.")
+
     host = (parsed.hostname or "").lower()
-    if not host:
-        raise ValueError("Invalid URL.")
+    if not _is_valid_host(host):
+        raise ValueError("Invalid URL hostname.")
 
     score = 0
     reasons = []
 
-    if parsed.scheme != "https":
+    if scheme != "https":
         score += 20
         reasons.append("No HTTPS encryption")
 
@@ -118,9 +163,13 @@ def analyze_url(raw_url: str) -> dict:
 
 
 def analyze_email(email_text: str) -> dict:
-    text = (email_text or "").strip()
+    if not isinstance(email_text, str):
+        raise ValueError("Email body must be a string.")
+    text = email_text.strip()
     if not text:
         raise ValueError("Email body cannot be empty.")
+    if len(text) > MAX_EMAIL_LENGTH:
+        raise ValueError(f"Email body exceeds maximum length of {MAX_EMAIL_LENGTH} characters.")
 
     lower_text = text.lower()
     score = 0
@@ -142,11 +191,11 @@ def analyze_email(email_text: str) -> dict:
     urls = re.findall(r"https?://[^\s<>\"']+|www\.[^\s<>\"']+", text)
     if urls:
         link_scores = []
-        for u in urls[:5]:
+        for u in urls[:MAX_URLS_PER_EMAIL]:
             try:
-                link_scores.append(analyze_url(u)["score"])
+                link_scores.append(analyze_url(u.rstrip(".,;:!?)]}"))["score"])
             except ValueError:
-                pass
+                continue
         if link_scores:
             max_link_score = max(link_scores)
             score += int(max_link_score * 0.5)

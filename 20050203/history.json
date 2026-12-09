@@ -1,5 +1,98 @@
 [
   {
+    "input_type": "email",
+    "url": "[email content redacted \u2014 25 chars]",
+    "score": 0,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No suspicious email indicators found"
+    ],
+    "timestamp": "2026-12-09 12:40:14"
+  },
+  {
+    "input_type": "email",
+    "url": "[email content redacted \u2014 83 chars]",
+    "score": 70,
+    "verdict": "High Risk",
+    "reasons": [
+      "Contains suspicious keywords: account, login, password, urgent, verify",
+      "Uses high-pressure/social-engineering phrases: account suspended, click below, within 24 hours"
+    ],
+    "timestamp": "2026-12-09 12:19:16"
+  },
+  {
+    "input_type": "email",
+    "url": "follow the link to update your password",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Contains suspicious keywords: password, update"
+    ],
+    "timestamp": "2026-12-09 11:18:16"
+  },
+  {
+    "input_type": "url",
+    "url": "http://www.tfpdl.com",
+    "score": 20,
+    "verdict": "Low Risk",
+    "reasons": [
+      "No HTTPS encryption"
+    ],
+    "timestamp": "2026-12-09 11:17:41"
+  },
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/zada-ai/simple-portfolio/refs/heads/main/public/fonts/fa-solid-600.ttf",
+    "score": 65,
+    "verdict": "High Risk",
+    "reasons": [
+      "Unusually long URL",
+      "Flagged in URLhaus malware/phishing database"
+    ],
+    "timestamp": "2026-12-07 18:15:29"
+  },
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/ChristianRukundo/laravel-crud/refs/heads/main/vite.config.js",
+    "score": 65,
+    "verdict": "High Risk",
+    "reasons": [
+      "Unusually long URL",
+      "Flagged in URLhaus malware/phishing database"
+    ],
+    "timestamp": "2026-12-07 14:35:52"
+  },
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/ChristianRukundo/laravel-crud/refs/heads/main/vite.config.js",
+    "score": 15,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Unusually long URL"
+    ],
+    "timestamp": "2026-12-07 14:12:28"
+  },
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/ChristianRukundo/laravel-crud/refs/heads/main/vite.config.js",
+    "score": 15,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Unusually long URL"
+    ],
+    "timestamp": "2026-12-07 14:03:51"
+  },
+  {
+    "input_type": "url",
+    "url": "https://raw.githubusercontent.com/ChristianRukundo/laravel-crud/refs/heads/main/vite.config.js",
+    "score": 15,
+    "verdict": "Low Risk",
+    "reasons": [
+      "Unusually long URL"
+    ],
+    "timestamp": "2026-12-07 13:39:55"
+  },
+  {
     "input_type": "url",
     "url": "https://raw.githubusercontent.com/Esseh12/leewo-jones/refs/heads/main/vite.config.js",
     "score": 15,
@@ -105,32 +198,5 @@
       "No HTTPS encryption"
     ],
     "timestamp": "2026-12-06 16:39:57"
-  },
-  {
-    "url": "http://Amazon.com",
-    "score": 20,
-    "verdict": "Low Risk",
-    "reasons": [
-      "No HTTPS encryption"
-    ],
-    "timestamp": "2026-12-06 16:39:39"
-  },
-  {
-    "url": "http://Amazon.com",
-    "score": 20,
-    "verdict": "Low Risk",
-    "reasons": [
-      "No HTTPS encryption"
-    ],
-    "timestamp": "2026-12-06 16:39:35"
-  },
-  {
-    "url": "http://dbs.com",
-    "score": 20,
-    "verdict": "Low Risk",
-    "reasons": [
-      "No HTTPS encryption"
-    ],
-    "timestamp": "2026-12-06 16:39:14"
   }
 ]
