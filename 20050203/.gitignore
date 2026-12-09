@@ -1,0 +1,4 @@
+﻿.env
+__pycache__/
+.pytest_cache/
+20050203/history.json
